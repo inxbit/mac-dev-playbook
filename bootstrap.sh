@@ -24,6 +24,7 @@ die() {
 }
 
 [[ $(uname -s) == Darwin ]] || die "this script only runs on macOS."
+[[ $(uname -m) == arm64 ]] || die "this script supports Apple Silicon Macs only (Homebrew in /opt/homebrew)."
 [[ $EUID -ne 0 ]] || die "run it as your normal user, not with sudo."
 [[ -t 0 ]] || die "run it from a terminal with bash -c \"\$(curl ...)\", not curl | bash."
 
@@ -41,7 +42,7 @@ if ! xcode-select -p >/dev/null 2>&1; then
 fi
 
 step "Rosetta"
-if [[ $(uname -m) == arm64 ]] && ! /usr/bin/arch -x86_64 /usr/bin/true 2>/dev/null; then
+if ! /usr/bin/arch -x86_64 /usr/bin/true 2>/dev/null; then
   sudo softwareupdate --install-rosetta --agree-to-license
 fi
 
@@ -62,11 +63,19 @@ if ! gh auth status >/dev/null 2>&1; then
   GIT_CONFIG_GLOBAL=$(mktemp) gh auth login --hostname github.com --git-protocol https --web
 fi
 
+# An existing checkout is reused as it is. A folder that exists without .git is
+# not ours to fill: iCloud Desktop & Documents can deliver a partial copy of
+# ~/Documents before git gets there.
+need_clone() {
+  [[ ! -d $1/.git ]] || return 1
+  [[ ! -e $1 ]] || die "$1 exists but is not a git checkout. Move it away, or let iCloud finish syncing it, then rerun."
+}
+
 step "Playbook checkout"
-[[ -d $PLAYBOOK_DIR/.git ]] || git clone "$PLAYBOOK_REPO" "$PLAYBOOK_DIR"
+if need_clone "$PLAYBOOK_DIR"; then git clone "$PLAYBOOK_REPO" "$PLAYBOOK_DIR"; fi
 
 step "Dotfiles checkout"
-[[ -d $DOTFILES_DIR/.git ]] || gh repo clone "$DOTFILES_REPO" "$DOTFILES_DIR"
+if need_clone "$DOTFILES_DIR"; then gh repo clone "$DOTFILES_REPO" "$DOTFILES_DIR"; fi
 
 # Link only the config package here; the playbook's post-provision tasks link
 # the rest. The playbook must be cloned first or its directory is not empty.

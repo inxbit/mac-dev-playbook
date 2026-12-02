@@ -10,7 +10,7 @@ This playbook installs and configures most of the software I use on my Mac for w
 
 ### Fresh Mac (this fork)
 
-Unplug any smart card such as a YubiKey, then run this from Terminal:
+On an Apple Silicon Mac, unplug any smart card such as a YubiKey, then run this from Terminal:
 
     bash -c "$(curl -fsSL https://raw.githubusercontent.com/inxbit/mac-dev-playbook/master/bootstrap.sh)"
 

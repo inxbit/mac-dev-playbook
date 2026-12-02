@@ -1,9 +1,14 @@
 ---
+# A third-party tap and a formula only it ships, so the run covers tap trust.
+homebrew_taps:
+  - teamookla/speedtest
+
 homebrew_installed_packages:
   - autoconf
   - bash-completion
   - gettext
   - sqlite
+  - speedtest
   - ssh-copy-id
   - readline
   - pv
